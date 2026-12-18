@@ -375,8 +375,7 @@ pub fn verify_ap_req<C: ReplayCache>(
         .map_err(AcceptorError::from)?;
 
     // 2) Parse.
-    let authenticator =
-        parse_authenticator(&plaintext).map_err(AcceptorError::BadAuthenticator)?;
+    let authenticator = parse_authenticator(&plaintext).map_err(AcceptorError::BadAuthenticator)?;
 
     // 3) Clock-skew check.
     let ctime_secs = parse_kerberos_time(&authenticator.ctime)
@@ -663,7 +662,10 @@ pub fn build_ap_rep_with_confounder(
     // EncAPRepPart ::= [APPLICATION 27] SEQUENCE {
     //     ctime [0] KerberosTime, cusec [1] Microseconds,
     //     subkey [2] EncryptionKey OPTIONAL, seq-number [3] UInt32 OPTIONAL }
-    let mut inner = explicit(0, &KerberosTime(client_authenticator.ctime.clone()).encode());
+    let mut inner = explicit(
+        0,
+        &KerberosTime(client_authenticator.ctime.clone()).encode(),
+    );
     inner.extend_from_slice(&explicit(
         1,
         &encode_integer(client_authenticator.cusec as i64),
@@ -677,11 +679,8 @@ pub fn build_ap_rep_with_confounder(
     let enc_ap_rep_part = tlv(application_tag(27), &encode_sequence(&inner));
 
     // Encrypt under the ticket session key at usage 12.
-    let cipher = session_key.encrypt_with_confounder(
-        KU_AP_REP_ENC_PART,
-        confounder,
-        &enc_ap_rep_part,
-    );
+    let cipher =
+        session_key.encrypt_with_confounder(KU_AP_REP_ENC_PART, confounder, &enc_ap_rep_part);
     let enc_part = EncryptedData {
         etype: session_key.enctype().to_i32(),
         kvno: None,
@@ -709,8 +708,7 @@ pub fn build_ap_rep(
     seq_number: Option<u32>,
 ) -> Vec<u8> {
     let mut conf = vec![0u8; session_key.enctype().confounder_len()];
-    getrandom::getrandom(&mut conf)
-        .expect("OS CSPRNG available for AP-REP confounder");
+    getrandom::getrandom(&mut conf).expect("OS CSPRNG available for AP-REP confounder");
     build_ap_rep_with_confounder(session_key, client_authenticator, subkey, seq_number, &conf)
 }
 
@@ -886,8 +884,7 @@ mod tests {
         let transited = explicit(4, &encode_sequence(&tr_body));
         let authtime = explicit(5, &KerberosTime(authtime.to_string()).encode());
         let endtime = explicit(7, &KerberosTime(endtime.to_string()).encode());
-        let inner: Vec<u8> = [flags, key, crealm, cname_der, transited, authtime, endtime]
-            .concat();
+        let inner: Vec<u8> = [flags, key, crealm, cname_der, transited, authtime, endtime].concat();
         tlv(application_tag(3), &encode_sequence(&inner))
     }
 
@@ -911,8 +908,7 @@ mod tests {
         };
         // Build EncTicketPart plaintext, encrypt under the service key at KU_TICKET.
         let etp_plain = synth_enc_ticket_part(&session_wire, crealm, cname, authtime, endtime);
-        let ticket_cipher =
-            service_key.encrypt_with_confounder(KU_TICKET, &[0u8; 16], &etp_plain);
+        let ticket_cipher = service_key.encrypt_with_confounder(KU_TICKET, &[0u8; 16], &etp_plain);
         let ticket = Ticket {
             tkt_vno: 5,
             realm: crealm.into(),
@@ -1026,8 +1022,7 @@ mod tests {
         );
         let ap = parse_ap_req(&der).unwrap();
         let mut cache = HashSetReplayCache::new();
-        let err =
-            verify_ap_req_full(&ap, &wrong_service_key, 300, now, &mut cache).unwrap_err();
+        let err = verify_ap_req_full(&ap, &wrong_service_key, 300, now, &mut cache).unwrap_err();
         assert!(matches!(err, AcceptorError::TicketDecrypt(_)));
     }
 
@@ -1049,8 +1044,7 @@ mod tests {
             subkey: None,
             seq_number: None,
         };
-        let der =
-            build_ap_rep_with_confounder(&session_key, &auth, None, Some(42), &[0u8; 16]);
+        let der = build_ap_rep_with_confounder(&session_key, &auth, None, Some(42), &[0u8; 16]);
         let enc = parse_ap_rep(&der).unwrap();
         let plaintext = session_key
             .decrypt(KU_AP_REP_ENC_PART, &enc.cipher)

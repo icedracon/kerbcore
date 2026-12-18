@@ -81,8 +81,8 @@ impl Krb5Config {
     /// [`Self::parse`] that reports read errors alongside parse errors under
     /// one [`ConfigError`] variant.
     pub fn from_path(path: impl AsRef<Path>) -> Result<Self, ConfigError> {
-        let text = std::fs::read_to_string(path.as_ref())
-            .map_err(|e| ConfigError::Io(e.to_string()))?;
+        let text =
+            std::fs::read_to_string(path.as_ref()).map_err(|e| ConfigError::Io(e.to_string()))?;
         Self::parse(&text)
     }
 
@@ -100,10 +100,12 @@ impl Krb5Config {
                 section = Some(name.to_ascii_lowercase());
                 continue;
             }
-            let s = section.as_deref().ok_or_else(|| ConfigError::UnexpectedLine {
-                line: lineno + 1,
-                content: line.to_string(),
-            })?;
+            let s = section
+                .as_deref()
+                .ok_or_else(|| ConfigError::UnexpectedLine {
+                    line: lineno + 1,
+                    content: line.to_string(),
+                })?;
 
             match s {
                 "libdefaults" => {
@@ -123,10 +125,11 @@ impl Krb5Config {
                             let rest = v.trim_start().trim_start_matches('{');
                             let mut done = read_realm_body(rest.trim(), &mut realm);
                             while !done {
-                                let (n, r) = lines.next().ok_or(ConfigError::UnclosedSubsection {
-                                    line: lineno + 1,
-                                    realm: realm_key.clone(),
-                                })?;
+                                let (n, r) =
+                                    lines.next().ok_or(ConfigError::UnclosedSubsection {
+                                        line: lineno + 1,
+                                        realm: realm_key.clone(),
+                                    })?;
                                 let inner = trim_comment(r).trim();
                                 if inner.is_empty() {
                                     continue;
@@ -140,7 +143,8 @@ impl Krb5Config {
                 }
                 "domain_realm" => {
                     if let Some((k, v)) = split_kv(line) {
-                        out.domain_realm.insert(k.to_string(), v.to_ascii_uppercase());
+                        out.domain_realm
+                            .insert(k.to_string(), v.to_ascii_uppercase());
                     }
                 }
                 _ => {
@@ -309,7 +313,10 @@ mod tests {
         assert_eq!(conf.default_realm(), Some("CORP.LOCAL"));
         assert_eq!(
             conf.kdcs_for("corp.local"), // case-insensitive lookup
-            &["dc01.corp.local".to_string(), "dc02.corp.local:88".to_string()]
+            &[
+                "dc01.corp.local".to_string(),
+                "dc02.corp.local:88".to_string()
+            ]
         );
         assert_eq!(conf.admin_server_for("CORP.LOCAL"), Some("dc01.corp.local"));
         assert_eq!(conf.realm_for_host("web.corp.local"), Some("CORP.LOCAL"));

@@ -64,7 +64,10 @@ fn main() {
     );
     let recovered = unwrap(&key, &sealed).expect("unwrap");
     assert_eq!(recovered, payload);
-    println!("[+] Unwrap recovered {} bytes matching input", recovered.len());
+    println!(
+        "[+] Unwrap recovered {} bytes matching input",
+        recovered.len()
+    );
 
     // Sequence-number & key checks are enforced by the caller: kerbcore doesn't
     // maintain per-peer state. On the wire, decrypted sequence numbers must be

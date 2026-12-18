@@ -26,8 +26,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use kerbcore::client::{
     build_as_req, client_cname, encode_pa_enc_ts_enc, pa_enc_timestamp, parse_etype_info2,
-    unix_to_kerberos_time, verify_kdc_rep, KU_AS_REP_ENC_PART, KU_AS_REQ_PA_ENC_TS,
-    PA_ETYPE_INFO2,
+    unix_to_kerberos_time, verify_kdc_rep, KU_AS_REP_ENC_PART, KU_AS_REQ_PA_ENC_TS, PA_ETYPE_INFO2,
 };
 use kerbcore::keys::{Enctype, KerberosKey};
 use kerbcore::messages::{KdcRep, KrbError};
@@ -62,7 +61,8 @@ fn main() {
 
     // ── Derive the long-term AES-256 key with the typed dispatch (Enctype +
     //    Zeroize-on-drop). One call — no manual etype match.
-    let key = KerberosKey::string_to_key(Enctype::Aes256CtsHmacSha1_96, &pass, salt.as_bytes(), 4096);
+    let key =
+        KerberosKey::string_to_key(Enctype::Aes256CtsHmacSha1_96, &pass, salt.as_bytes(), 4096);
 
     // ── PA-ENC-TIMESTAMP encrypted with the long-term key at usage 1.
     let ts_der = encode_pa_enc_ts_enc(&unix_to_kerberos_time(now_secs()), 0);
@@ -104,7 +104,10 @@ fn env(k: &str) -> String {
 }
 
 fn now_secs() -> u64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs()
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_secs()
 }
 
 fn far_future() -> String {
@@ -113,12 +116,18 @@ fn far_future() -> String {
 
 fn rand_nonce() -> u32 {
     // Simple non-crypto nonce — fine for demo. Production: `getrandom::getrandom`.
-    (SystemTime::now().duration_since(UNIX_EPOCH).unwrap().subsec_nanos()) | 1
+    (SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .subsec_nanos())
+        | 1
 }
 
 fn kdc_exchange(target: &str, request: &[u8]) -> Vec<u8> {
     let mut stream = TcpStream::connect(target).expect("connect KDC");
-    stream.set_read_timeout(Some(Duration::from_secs(8))).unwrap();
+    stream
+        .set_read_timeout(Some(Duration::from_secs(8)))
+        .unwrap();
     let mut framed = (request.len() as u32).to_be_bytes().to_vec();
     framed.extend_from_slice(request);
     stream.write_all(&framed).unwrap();

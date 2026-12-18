@@ -22,9 +22,7 @@ use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use kerbcore::client::{
-    build_as_req, client_cname, unix_to_kerberos_time,
-};
+use kerbcore::client::{build_as_req, client_cname, unix_to_kerberos_time};
 use kerbcore::messages::{KdcRep, KrbError};
 
 const AES256: i32 = 18;
@@ -75,7 +73,10 @@ fn env(k: &str) -> String {
 }
 
 fn now_secs() -> u64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs()
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_secs()
 }
 
 fn far_future() -> String {
@@ -83,12 +84,18 @@ fn far_future() -> String {
 }
 
 fn rand_nonce() -> u32 {
-    (SystemTime::now().duration_since(UNIX_EPOCH).unwrap().subsec_nanos()) | 1
+    (SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .subsec_nanos())
+        | 1
 }
 
 fn kdc_exchange(target: &str, request: &[u8]) -> Vec<u8> {
     let mut stream = TcpStream::connect(target).expect("connect KDC");
-    stream.set_read_timeout(Some(Duration::from_secs(8))).unwrap();
+    stream
+        .set_read_timeout(Some(Duration::from_secs(8)))
+        .unwrap();
     let mut framed = (request.len() as u32).to_be_bytes().to_vec();
     framed.extend_from_slice(request);
     stream.write_all(&framed).unwrap();
